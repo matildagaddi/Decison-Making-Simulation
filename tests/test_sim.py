@@ -258,3 +258,51 @@ def test_evaluate_with_weather(observed):
     assert by["rate (sensor, wait out weather)"]["waits"] >= 0
     if not observed:
         assert sum(r["weather_checks"] for r in rows if "check weather" in r["policy"]) > 0
+
+
+def test_hindsight_oracle():
+    from copy import deepcopy
+
+    from harvest.policies.baselines import HindsightOraclePolicy
+
+    # Keep exhaustive search small.
+    cfg = Config(session_time=5)
+    env = HarvestEnv(cfg)
+    env.reset(
+        outcome_seed=11,
+        fruits=[
+            Fruit(0, EASY, True, 0.5),
+            Fruit(0, HARD, False, 0.8),
+            Fruit(1, EASY, True, 0.9),
+        ],
+    )
+
+    def exhaustive_value(state):
+        if state.done:
+            return 0.0
+
+        scores = []
+        for action in state.valid_actions():
+            child = deepcopy(state)
+            _, reward, _, _ = child.step(action)
+            scores.append(reward + exhaustive_value(child))
+
+        return max(scores)
+
+    expected = exhaustive_value(env)
+
+    oracle = HindsightOraclePolicy(cfg)
+    oracle.reset(np.random.default_rng(0))
+    oracle.bind_env(env)
+
+    assert oracle.optimal_reward == expected
+
+    total = 0.0
+    while not env.done:
+        action = oracle.act(env.observe(), env.valid_actions())
+        _, reward, _, _ = env.step(action)
+        total += reward
+
+    assert total == expected
+    print(f"\nMaximum reward: {total}")
+    print(f"States searched: {oracle.states_searched}")

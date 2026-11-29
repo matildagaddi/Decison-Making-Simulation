@@ -1,7 +1,9 @@
 """Heuristic baselines (ported from the original harvest_sim.py)."""
 from ..env import Action
 from .base import Policy
-
+from functools import lru_cache
+import numpy as np
+from ..env import action_duration, enabled_actions
 
 class RandomPolicy(Policy):
     name = "random"
@@ -97,3 +99,162 @@ class RatePolicy(Policy):
                     a = Action.WAIT
         a = self.fallback(a, valid)
         return self.battery_guard(obs, a, valid) if self.guard else a
+
+
+
+class OracleSearchLimit(RuntimeError):
+    pass
+
+class HindsightOraclePolicy(Policy):
+    """Maximize undiscounted reward with knowledge of all seeded outcomes."""
+
+    name = "oracle (hindsight optimal)"
+
+    def __init__(self, cfg, max_states=10_000_000):
+        super().__init__(cfg)
+        self.max_states = max_states
+        self._value = None
+        self.reset(None)
+
+    def reset(self, rng):
+        super().reset(rng)
+        if self._value is not None:
+            self._value.cache_clear()
+        self._value = self.optimal_reward = None
+        self.states_searched = 0
+
+    def bind_env(self, env):
+        """Call after env.reset() and policy.reset()."""
+        c = self.cfg
+        if env.cfg != c:
+            raise ValueError("Oracle and environment must use the same Config")
+
+        durations = list(c.harvest_time.values()) + [
+            action_duration(c, a, f.difficulty)
+            for f in env.fruits
+            for a in enabled_actions(c)
+        ]
+        if any(d <= 0 or int(d) != d for d in durations):
+            raise ValueError("Oracle requires positive integer durations")
+
+        self.env = env
+        self.fruits = tuple(env.fruits)
+        self.weather_path = tuple(env.weather_path)
+        self.draws = [
+            np.random.default_rng([env.outcome_seed, i, 0]).random(
+                (c.session_time // c.harvest_time[f.difficulty] + 1, 2)
+            )
+            for i, f in enumerate(self.fruits)
+        ]
+
+        @lru_cache(maxsize=None)
+        def value(state):
+            self.states_searched += 1
+            if (
+                self.max_states is not None
+                and self.states_searched > self.max_states
+            ):
+                raise OracleSearchLimit(
+                    f"Exceeded {self.max_states:,} states; no optimum returned."
+                )
+            return max((score for _, score in self._scores(state)), default=0.0)
+
+        self._value = value
+        self.optimal_reward = value(self._state())
+
+    def _state(self):
+        e = self.env
+        return e.idx, getattr(e, "attempts", 0), e.time_left, e.battery
+
+    def _scores(self, state):
+        for action, reward, successor in self._choices(state):
+            future = 0.0 if successor is None else self._value(successor)
+            yield action, reward + future
+
+    def _choices(self, state):
+        """Mirror HarvestEnv.step, preserving battery arithmetic order."""
+        c = self.cfg
+        i, k, left, battery = state
+        if i >= len(self.fruits) or battery <= 0:
+            return
+
+        fruit = self.fruits[i]
+        elapsed = c.session_time - left
+        weather = int(self.weather_path[min(elapsed, len(self.weather_path) - 1)])
+        m_success, m_damage = c.weather_mult(weather)
+
+        for action in enabled_actions(c):
+            if action_duration(c, action, fruit.difficulty) > left:
+                continue
+
+            b, duration, reward = battery, 0, 0.0
+            leave, attempts = False, k
+
+            if action == Action.HARVEST:
+                duration += c.harvest_time[fruit.difficulty]
+                b -= c.harvest_cost[fruit.difficulty]
+
+                if b > 0:
+                    u_success, u_damage = self.draws[i][k]
+                    if u_success < m_success * fruit.true_p:
+                        reward += c.r_good if fruit.good else c.r_bad
+                        leave = True
+                    else:
+                        attempts += 1
+                        p_damage = min(
+                            1.0,
+                            c.damage_base[fruit.difficulty] * m_damage * attempts,
+                        )
+                        if u_damage < p_damage:
+                            reward += c.r_damage
+                            leave = True
+                        elif (
+                            c.max_attempts is not None
+                            and attempts >= c.max_attempts
+                        ):
+                            leave = True
+
+            elif action == Action.SKIP:
+                leave = True
+
+            elif action == Action.CHECK:
+                duration += c.check_time
+                b -= c.sensor_cost
+
+            elif action == Action.RECHARGE:
+                duration += c.recharge_time
+                b = min(1.0, b + c.recharge_rate)
+
+            elif action == Action.CHECK_WEATHER:
+                duration += c.weather_check_time
+                b -= c.weather_check_cost
+
+            elif action == Action.WAIT:
+                duration += c.wait_time
+
+            if leave and b > 0:
+                duration += c.move_time
+                b -= c.move_cost
+
+            remaining = left - duration
+            if b <= 0:
+                reward += c.r_dead
+                successor = None
+            else:
+                if b < c.low_battery:
+                    reward += c.r_low * duration
+                successor = (
+                    (i + 1, 0, remaining, b)
+                    if leave else (i, attempts, remaining, b)
+                )
+
+            yield action, reward, successor
+
+    def act(self, obs, valid):
+        if self.optimal_reward is None:
+            raise RuntimeError("bind_env(env) must finish before act()")
+
+        action = max(self._scores(self._state()), key=lambda x: x[1])[0]
+        if action not in valid:
+            raise RuntimeError("Oracle and environment action sets disagree")
+        return action

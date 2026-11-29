@@ -1,5 +1,5 @@
 from .base import Policy
-from .baselines import GreedyPolicy, RandomPolicy, RatePolicy, ThresholdPolicy
+from .baselines import GreedyPolicy, RandomPolicy, RatePolicy, ThresholdPolicy, HindsightOraclePolicy
 
 
 def baseline_policies(cfg=None):
@@ -14,6 +14,7 @@ def baseline_policies(cfg=None):
             cfg, recharge_below=0.3, min_p_good=0.7, min_p_success=0.4),
         "rate (sensor)": lambda cfg: RatePolicy(cfg),
         "rate (sensor, picky)": lambda cfg: RatePolicy(cfg, min_rate=0.8),
+        "hindsight oracle": lambda cfg: HindsightOraclePolicy(cfg),
     }
     if cfg is not None and cfg.weather:
         if not cfg.weather_observed:
@@ -25,5 +26,5 @@ def baseline_policies(cfg=None):
     return pols
 
 
-__all__ = ["Policy", "RandomPolicy", "GreedyPolicy", "ThresholdPolicy", "RatePolicy",
+__all__ = ["Policy", "RandomPolicy", "GreedyPolicy", "ThresholdPolicy", "RatePolicy", "HindsightOraclePolicy"
            "baseline_policies"]

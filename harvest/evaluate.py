@@ -36,6 +36,12 @@ def make_scenarios(n, seed=0):
 def run_episode(env, policy, sc: Scenario, log=None):
     obs = env.reset(sc.field_seed, sc.outcome_seed)
     policy.reset(np.random.default_rng(sc.policy_seed))
+
+    # Bind AFTER policy.reset(), which clears the oracle's solution.
+    bind_env = getattr(policy, "bind_env", None)
+    if bind_env is not None:
+        bind_env(env)
+
     total, disc_ret, disc = 0.0, 0.0, 1.0
     while not env.done:
         obs, r, _, info = env.step(policy.act(obs, env.valid_actions()))
