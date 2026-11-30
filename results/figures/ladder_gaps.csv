@@ -1,0 +1,4 @@
+setting,run,heuristic,heuristic_reward,planner,planner_reward,oracle_reward,gap_B,gap_B_ci95,gap_A,gap_A_ci95
+No weather,results/ladder_none_20261130_063718,rate (sensor),40.134,pi*,47.844,86.834,7.71,0.20913563051749923,38.99,0.35856413440063756
+Weather observed,results/ladder_weather_observed_20261130_084810,"rate (sensor, wait out weather)",36.256,pi*,44.063,84.742,7.807,0.2813289900494477,40.679,0.399703288469351
+Weather hidden,results/ladder_weather_hidden_20261130_095738,rate (sensor),36.256,pi*_obs plug-in (ML weather),43.027,84.742,6.771,0.29724586483004023,41.715,0.4144298615569952

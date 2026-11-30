@@ -4,7 +4,7 @@ What changed, in plain terms. Newest first.
 
 ---
 
-## Planners: the best possible robot, and the cheating robot at full size (`buildout-planners`, not committed yet)
+## Planners: the best possible robot, and the cheating robot at full size (`buildout-planners`)
 
 ### New robots
 
@@ -40,6 +40,16 @@ What changed, in plain terms. Newest first.
 `python -m harvest.experiments.planners {ladder,pomcp,gamma,misspec}`: see the README.
 Every run also saves `planner.json` (planner settings, predicted vs simulated score).
 Solved planners are cached in `results/.planner_cache/` (ignored by git).
+
+### Results (all from commit `96e5699`, clean tree)
+
+- `ladder_none_20261130_063718`, `ladder_weather_observed_20261130_084810`,
+  `ladder_weather_hidden_20261130_095738`, `pomcp_weather_hidden_20261130_103120`,
+  `pomcp_weather_observed_20261130_105457`, `gamma_sweep_20261130_065241`,
+  `misspec_20261130_071119`; figures in `results/figures/`.
+- Baselines rerun after the battery-rounding fix: `baseline_20261130_105534`,
+  `weather_observed_20261130_105633`, `weather_hidden_20261130_105821`. The 20261110 runs are
+  kept for history.
 
 ---
 

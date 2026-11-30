@@ -53,9 +53,9 @@ score come from the strategy and not from chance.
 | **Rate-based** (with sensor) | Picks a fruit only if it's worth the time | **40.1** |
 | Threshold, strict (with sensor) | Skips fruit that looks bad or hard, with stricter cut-offs | 36.9 |
 | Threshold (with sensor) | Skips fruit that looks bad or hard | 34.5 |
-| Threshold (no sensor) | Same, but never checks fruit quality | 20.9 |
+| Threshold (no sensor) | Same, but never checks fruit quality | 21.1 |
 | Random | Picks actions at random | 5.7 |
-| **Greedy** | Picks everything and never gives up | **−31.3** |
+| **Greedy** | Picks everything and never gives up | **−31.1** |
 
 - **Being selective wins.** In a typical session, the best strategy picks about 22 good fruits
   and only 2–3 rotten ones, and damages a plant less than once. It skips about half the fruit,
@@ -98,9 +98,9 @@ its cut-off. pi\* confirms waiting is worth very little (0.17 points; see below)
 **The big picture:** simple rules already do well, and the rate-based rule is the best so far.
 But we don't know yet how good "well" is. That's what the next steps are for.
 
-Full numbers: `results/baseline_20261110_121831/summary.csv`,
-`results/weather_observed_20261110_124410/summary.csv`,
-`results/weather_hidden_20261110_124550/summary.csv`.
+Full numbers: `results/baseline_20261130_105534/summary.csv`,
+`results/weather_observed_20261130_105633/summary.csv`,
+`results/weather_hidden_20261130_105821/summary.csv`.
 
 ### How good is "good"? The planners (new)
 

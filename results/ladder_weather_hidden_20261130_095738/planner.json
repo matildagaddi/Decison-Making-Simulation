@@ -1,0 +1,11 @@
+{
+  "pi*_obs": {
+    "settings": {
+      "max_reads": 2,
+      "max_fails": 6
+    },
+    "nodes": 1008,
+    "predicted_mean": 44.03282129669189,
+    "simulated_mean": 44.063
+  }
+}

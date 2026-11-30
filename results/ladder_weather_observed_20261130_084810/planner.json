@@ -1,0 +1,21 @@
+{
+  "pi*": {
+    "settings": {
+      "max_reads": 2,
+      "max_fails": 6
+    },
+    "nodes": 1008,
+    "predicted_mean": 44.03282129669189,
+    "simulated_mean": 44.063
+  },
+  "pi* (no WAIT)": {
+    "settings": {
+      "max_reads": 2,
+      "max_fails": 6,
+      "use_wait": false
+    },
+    "nodes": 1008,
+    "predicted_mean": 43.85695114135742,
+    "simulated_mean": 43.888
+  }
+}

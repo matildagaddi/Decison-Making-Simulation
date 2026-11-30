@@ -1,0 +1,14 @@
+{
+  "pi*_obs": {
+    "settings": {
+      "max_reads": 2,
+      "max_fails": 6
+    },
+    "nodes": 1008
+  },
+  "eval_seconds": 1417.2240159511566,
+  "pomcp": {
+    "n_sims": 1000,
+    "c_ucb": 1.0
+  }
+}

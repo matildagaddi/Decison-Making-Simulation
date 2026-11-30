@@ -1,0 +1,16 @@
+{
+  "experiment": "pomcp_weather_observed",
+  "timestamp": "20261130_105457",
+  "scenario_seed": 0,
+  "n_episodes": 200,
+  "argv": [
+    "/home/fortress/cs238/Decison-Making-Simulation/harvest/experiments/planners.py",
+    "pomcp"
+  ],
+  "numpy": "1.26.4",
+  "python": "3.10.12",
+  "git": {
+    "commit": "96e569957ff02973549c261127678da63a945227",
+    "dirty": false
+  }
+}

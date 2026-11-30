@@ -113,7 +113,8 @@ Two possible stories, depending on the π* numbers:
 - All policies tested on the same 1000 fields with the same luck (shared seeds); paired
   differences with 95% CI.
 - Default: T=200, about 100 fruits. Settings: no weather / observed weather / hidden weather.
-- Reproducibility: every run saves config, git commit and seed (`results/<exp>_<stamp>/`).
+- Reproducibility: every run saves config, git commit and seed (`results/<exp>_<stamp>/`);
+  all reported runs are from commit `96e5699` with a clean tree.
 - **Table:** config.
 
 ## 6. Results
@@ -138,14 +139,14 @@ Two possible stories, depending on the π* numbers:
 - Planning γ (per time unit) vs undiscounted reward: 1 → 47.84; 0.99 → −0.02 ± 0.05;
   0.98 → −0.14; 0.95 → −0.25; 0.9 → −3.42 ± 0.33 (stops checking, 13 rotten fruit picked).
   γ=0.99 is best on the env's own discounted metric, as it should be.
-- **Figure:** reward vs. γ (to make).
+- **Figure:** `results/figures/gamma.png`.
 
 ### 6.4 Robustness to a wrong model ✅
 - π* planned with a wrong model (env unchanged), loss vs π* with the true model: heuristics'
   prior on θ 0.00; sensor believed 0.95/0.05 −0.03; p_good 0.4 −0.43; sensor 0.70/0.30 −4.63;
   p_good 0.8 −6.59. Even the worst is above the rate rule (41.25 vs 40.13).
 - The rate rule is unchanged under every one of these errors: no belief crosses its cut-off.
-- **Figure:** loss per misspecification, π* vs rate.
+- **Figure:** `results/figures/misspec.png`.
 
 ### 6.5 Behavior: what does π* do differently? ✅
 - `python -m harvest.experiments.policy_map`: checks every easy fruit; harvests "good" easy
@@ -170,7 +171,7 @@ Two possible stories, depending on the π* numbers:
 
 ## Before writing, to do
 1. ~~Oracle at T=200~~, ~~wait bug~~, ~~π*~~, ~~POMCP~~, ~~§6.1–6.5 experiments~~ (done).
-2. Commit the code and results; re-run the experiments from the clean commit for provenance.
-3. Figures still to make: γ curve, misspecification bars, policy-map table.
+2. ~~Commit and re-run from the clean commit~~ (done: all runs from `96e5699`, identical numbers).
+3. Figures: ~~ladder~~, ~~γ curve~~ (`gamma.png`), ~~misspecification bars~~ (`misspec.png`); still to make: policy-map table.
 4. Pseudocode for the π* sweep (§4.4).
 5. Write §3 and §5 (model and setup are final), then §6 from the numbers above.
