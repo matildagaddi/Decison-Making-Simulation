@@ -108,7 +108,11 @@ We built two reference robots and measured every strategy against them (T = 200,
 1000 fields and luck for every robot):
 
 - **The cheating robot (hindsight oracle)** knows everything in advance: which fruit is good,
-  and which picks will work. Nobody can beat it, and no real robot can match it.
+  and which picks will work. Nobody can beat it, and no real robot can match it. Its score is
+  exact, not an estimate: it searches every possible plan for the session, counting battery in
+  whole steps of 0.005 so the search stays finite, and it skips sensor checks, which can't
+  help a robot that already knows the answer. Tests check it against a brute-force search,
+  step by step against the simulator, and against the faster version used for the T = 200 runs.
 - **pi\*** makes the best possible decision with only what the robot can actually see. It is
   exact (checked against a brute-force solver on small problems), and the score it predicts
   for itself matches the simulation (47.87 predicted, 47.84 simulated).
@@ -126,6 +130,14 @@ So the gap between the best rule and the cheating robot (about 47 points) splits
   these. Only better information can, for example a better sensor.
 
 ![ladder](results/figures/ladder.png)
+
+**Shorter sessions.** With only 50 time units (100 fields, no weather), the cheating robot
+scores 27.0 and the best simple rules about 11.2 (strict threshold 11.18, rate-based 11.12),
+so the rules get about 41% of the maximum. That's a little less than at T = 200, where they get
+46% (40.1 of 86.8). In a short session the rules spend a bigger share of their time checking
+fruit (about 18 checks for 6 good fruits). The cheating robot never checks, never picks rotten
+fruit, and simply skips fruit it knows won't pay off. Full numbers:
+`results/oracle_qtr_time_20261129_201525/summary.csv`.
 
 What pi\* does differently (`python -m harvest.experiments.policy_map`): it checks every
 easy fruit, keeps retrying an easy fruit that read "good" no matter how many times it fails,
@@ -184,6 +196,8 @@ python -m harvest.experiments.baseline --episodes 1000 --seed 0
 # weather (observed / hidden) and the WAIT action are opt-in Config fields:
 python -m harvest.experiments.baseline --set weather=true --set allow_wait=true --name weather_observed
 python -m harvest.experiments.baseline --set weather=true --set weather_observed=false --set allow_wait=true --name weather_hidden
+python -m harvest.experiments.baseline --episodes 100 --set session_time=50 --oracle --name oracle_qtr_time
+#   --oracle adds the exact hindsight oracle (off by default; about 5 s per episode at T=200)
 python -m harvest.experiments.plot [results/<run>]   # figures -> <run>/figures (default: latest baseline)
 # planners (T=200, 1000 scenarios; the weather ladder solves pi* for ~1 h, cached afterwards)
 python -m harvest.experiments.planners ladder --setting none      # heuristics, pi*, pi* (no sensor), oracle
