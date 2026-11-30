@@ -123,8 +123,9 @@ class HindsightOraclePolicy(Policy):
         self._value = self.optimal_reward = None
         self.states_searched = 0
 
-    def bind_env(self, env):
-        """Call after env.reset() and policy.reset()."""
+    def bind_env(self, env, solve=True):
+        """Call after env.reset() and policy.reset(). solve=False sets up the
+        transition model without running the exhaustive search (used in tests)."""
         c = self.cfg
         if env.cfg != c:
             raise ValueError("Oracle and environment must use the same Config")
@@ -160,7 +161,8 @@ class HindsightOraclePolicy(Policy):
             return max((score for _, score in self._scores(state)), default=0.0)
 
         self._value = value
-        self.optimal_reward = value(self._state())
+        if solve:
+            self.optimal_reward = value(self._state())
 
     def _state(self):
         e = self.env

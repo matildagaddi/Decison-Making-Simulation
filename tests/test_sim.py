@@ -306,3 +306,46 @@ def test_hindsight_oracle():
     assert total == expected
     print(f"\nMaximum reward: {total}")
     print(f"States searched: {oracle.states_searched}")
+
+
+@pytest.mark.parametrize("overrides", [
+    dict(),
+    dict(max_attempts=2, low_battery=0.5, harvest_cost={EASY: 0.08, HARD: 0.15}),
+    dict(weather=True, weather_observed=False, allow_wait=True),
+    dict(weather=True, weather_observed=True, allow_wait=True, low_battery=0.5),
+])
+def test_oracle_transitions_match_env(overrides):
+    """The oracle re-implements HarvestEnv.step by hand. Check, on random walks over many
+    seeds, that every (state, action) it predicts matches what the real env does, so the
+    two can't silently drift apart when env.py changes."""
+    from copy import deepcopy
+
+    from harvest.policies.baselines import HindsightOraclePolicy
+
+    cfg = Config(session_time=60, **overrides)
+    n_checked = 0
+    for seed in range(15):
+        env = HarvestEnv(cfg)
+        env.reset(field_seed=seed, outcome_seed=1000 + seed)
+        oracle = HindsightOraclePolicy(cfg)
+        oracle.reset(np.random.default_rng(0))
+        oracle.bind_env(env, solve=False)
+        rng = np.random.default_rng(seed)
+        while not env.done:
+            state = oracle._state()
+            predicted = {a: (r, s) for a, r, s in oracle._choices(state)}
+            valid = env.valid_actions()
+            assert set(predicted) == set(valid), state
+            for a in valid:
+                child = deepcopy(env)
+                _, r, done, _ = child.step(a)
+                pr, succ = predicted[a]
+                assert pr == r, (state, a)
+                if succ is None:
+                    assert done and child.end_reason == "battery", (state, a)
+                else:
+                    assert (child.idx, child.attempts, child.time_left, child.battery) == succ \
+                        or (done and child.end_reason == "fruits"), (state, a)
+                n_checked += 1
+            env.step(valid[rng.integers(len(valid))])
+    assert n_checked > 100
