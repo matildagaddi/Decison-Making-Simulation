@@ -1,7 +1,11 @@
 """Heuristic baselines (ported from the original harvest_sim.py)."""
 from ..env import Action
 from .base import Policy
+import math
+import sys
+from fractions import Fraction
 from functools import lru_cache
+
 import numpy as np
 from ..env import action_duration, enabled_actions
 
@@ -105,14 +109,46 @@ class RatePolicy(Policy):
 class OracleSearchLimit(RuntimeError):
     pass
 
+def battery_units(cfg, full=1.0, max_units=100_000):
+    """Express every battery quantity as an integer count of one common unit.
+
+    Battery is stored as a float in the env, so states that should be identical
+    (e.g. 0.98 reached by two paths) differ by rounding error and defeat memoization.
+    Counting in units of the largest step that divides every cost exactly (0.005 for
+    the default Config) makes the state space finite: at most full/unit + 1 levels.
+    Returns (unit, dict of integer quantities); raises ValueError if no such unit exists.
+    """
+    named = {
+        "full": full,
+        "low": cfg.low_battery,
+        "sensor": cfg.sensor_cost,
+        "move": cfg.move_cost,
+        "recharge": cfg.recharge_rate,
+        "weather_check": cfg.weather_check_cost,
+        **{("harvest", d): v for d, v in cfg.harvest_cost.items()},
+    }
+    fracs = {k: Fraction(repr(float(v))) for k, v in named.items()}
+    den = math.lcm(*(f.denominator for f in fracs.values()))
+    g = math.gcd(*(int(f * den) for f in fracs.values()))
+    unit = Fraction(g, den)
+    if unit == 0 or fracs["full"] / unit > max_units:
+        raise ValueError("Battery quantities have no common unit; oracle cannot discretize")
+    return float(unit), {k: int(f / unit) for k, f in fracs.items()}
+
+
 class HindsightOraclePolicy(Policy):
-    """Maximize undiscounted reward with knowledge of all seeded outcomes."""
+    """Maximize undiscounted reward with knowledge of all seeded outcomes.
+
+    Battery is tracked in integer units (see battery_units), so the memoized search
+    covers at most fruits x attempts x time x battery-levels states.
+    """
 
     name = "oracle (hindsight optimal)"
 
-    def __init__(self, cfg, max_states=10_000_000):
+    def __init__(self, cfg, max_states=10_000_000, prune=True):
         super().__init__(cfg)
         self.max_states = max_states
+        self.prune = prune
         self._value = None
         self.reset(None)
 
@@ -138,6 +174,9 @@ class HindsightOraclePolicy(Policy):
         if any(d <= 0 or int(d) != d for d in durations):
             raise ValueError("Oracle requires positive integer durations")
 
+        self.unit, self.units = battery_units(c)
+        self._skip = self._dominated_actions() if self.prune else frozenset()
+
         self.env = env
         self.fruits = tuple(env.fruits)
         self.weather_path = tuple(env.weather_path)
@@ -162,11 +201,39 @@ class HindsightOraclePolicy(Policy):
 
         self._value = value
         if solve:
-            self.optimal_reward = value(self._state())
+            # One recursion level per action (each takes >= 1 time unit), a few frames each.
+            limit = sys.getrecursionlimit()
+            sys.setrecursionlimit(max(limit, 5 * c.session_time + 1000))
+            try:
+                self.optimal_reward = value(self._state())
+            finally:
+                sys.setrecursionlimit(limit)
+
+    def _dominated_actions(self):
+        """Information actions the oracle can drop without changing its optimum.
+
+        CHECK and CHECK_WEATHER only cost time and battery: the oracle already knows
+        everything they would reveal. Value never decreases with more battery (battery
+        affects reward only through death, the low-battery penalty and the recharge cap,
+        given r_dead, r_low <= 0), so such an action can only help by letting time pass.
+        That matters only with weather; there, WAIT of the same length does it for free.
+        """
+        c = self.cfg
+        if c.r_dead > 0 or c.r_low > 0:
+            return frozenset()
+        skip = set()
+        for action, t in ((Action.CHECK, c.check_time),
+                          (Action.CHECK_WEATHER, c.weather_check_time)):
+            if not c.weather or (c.allow_wait and c.wait_time == t):
+                skip.add(action)
+        return frozenset(skip)
 
     def _state(self):
         e = self.env
-        return e.idx, getattr(e, "attempts", 0), e.time_left, e.battery
+        b = e.battery / self.unit
+        if abs(b - round(b)) > 1e-6:
+            raise RuntimeError(f"Env battery {e.battery} is not a multiple of {self.unit}")
+        return e.idx, getattr(e, "attempts", 0), e.time_left, int(round(b))
 
     def _scores(self, state):
         for action, reward, successor in self._choices(state):
@@ -174,8 +241,8 @@ class HindsightOraclePolicy(Policy):
             yield action, reward + future
 
     def _choices(self, state):
-        """Mirror HarvestEnv.step, preserving battery arithmetic order."""
-        c = self.cfg
+        """Mirror HarvestEnv.step, with battery in integer units."""
+        c, u = self.cfg, self.units
         i, k, left, battery = state
         if i >= len(self.fruits) or battery <= 0:
             return
@@ -186,7 +253,7 @@ class HindsightOraclePolicy(Policy):
         m_success, m_damage = c.weather_mult(weather)
 
         for action in enabled_actions(c):
-            if action_duration(c, action, fruit.difficulty) > left:
+            if action in self._skip or action_duration(c, action, fruit.difficulty) > left:
                 continue
 
             b, duration, reward = battery, 0, 0.0
@@ -194,7 +261,7 @@ class HindsightOraclePolicy(Policy):
 
             if action == Action.HARVEST:
                 duration += c.harvest_time[fruit.difficulty]
-                b -= c.harvest_cost[fruit.difficulty]
+                b -= u[("harvest", fruit.difficulty)]
 
                 if b > 0:
                     u_success, u_damage = self.draws[i][k]
@@ -221,29 +288,29 @@ class HindsightOraclePolicy(Policy):
 
             elif action == Action.CHECK:
                 duration += c.check_time
-                b -= c.sensor_cost
+                b -= u["sensor"]
 
             elif action == Action.RECHARGE:
                 duration += c.recharge_time
-                b = min(1.0, b + c.recharge_rate)
+                b = min(u["full"], b + u["recharge"])
 
             elif action == Action.CHECK_WEATHER:
                 duration += c.weather_check_time
-                b -= c.weather_check_cost
+                b -= u["weather_check"]
 
             elif action == Action.WAIT:
                 duration += c.wait_time
 
             if leave and b > 0:
                 duration += c.move_time
-                b -= c.move_cost
+                b -= u["move"]
 
             remaining = left - duration
             if b <= 0:
                 reward += c.r_dead
                 successor = None
             else:
-                if b < c.low_battery:
+                if b < u["low"]:
                     reward += c.r_low * duration
                 successor = (
                     (i + 1, 0, remaining, b)

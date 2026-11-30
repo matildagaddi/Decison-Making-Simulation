@@ -327,7 +327,7 @@ def test_oracle_transitions_match_env(overrides):
     for seed in range(15):
         env = HarvestEnv(cfg)
         env.reset(field_seed=seed, outcome_seed=1000 + seed)
-        oracle = HindsightOraclePolicy(cfg)
+        oracle = HindsightOraclePolicy(cfg, prune=False)
         oracle.reset(np.random.default_rng(0))
         oracle.bind_env(env, solve=False)
         rng = np.random.default_rng(seed)
@@ -344,8 +344,36 @@ def test_oracle_transitions_match_env(overrides):
                 if succ is None:
                     assert done and child.end_reason == "battery", (state, a)
                 else:
-                    assert (child.idx, child.attempts, child.time_left, child.battery) == succ \
+                    units = child.battery / oracle.unit
+                    assert abs(units - round(units)) < 1e-6
+                    assert (child.idx, child.attempts, child.time_left, round(units)) == succ \
                         or (done and child.end_reason == "fruits"), (state, a)
                 n_checked += 1
             env.step(valid[rng.integers(len(valid))])
     assert n_checked > 100
+
+
+@pytest.mark.parametrize("overrides", [
+    dict(),
+    dict(low_battery=0.5, harvest_cost={EASY: 0.08, HARD: 0.15}),
+    dict(weather=True, weather_observed=False, allow_wait=True),
+    dict(weather=True, weather_observed=False, allow_wait=False),  # checks kept: only way to wait
+    dict(weather=True, weather_observed=True, allow_wait=True, low_battery=0.5),
+])
+def test_oracle_pruning_keeps_optimum(overrides):
+    """Dropping CHECK / CHECK_WEATHER must not change the oracle's optimal reward."""
+    from harvest.policies.baselines import HindsightOraclePolicy
+
+    cfg = Config(session_time=14, **overrides)
+    for seed in range(8):
+        values = []
+        for prune in (True, False):
+            env = HarvestEnv(cfg)
+            env.reset(field_seed=seed, outcome_seed=500 + seed)
+            oracle = HindsightOraclePolicy(cfg, prune=prune)
+            oracle.reset(np.random.default_rng(0))
+            oracle.bind_env(env)
+            values.append((oracle.optimal_reward, oracle.states_searched))
+        (pruned, n_pruned), (full, n_full) = values
+        assert pruned == full, (seed, pruned, full)
+        assert n_pruned <= n_full
