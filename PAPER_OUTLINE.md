@@ -59,7 +59,7 @@ Two possible stories, depending on the π* numbers:
 - Online POMDP solvers: QMDP, POMCP.
 - Value of information; perfect-information (hindsight) bounds.
 
-## 3. Problem formulation ✅ (model built; needs writing)
+## 3. Problem formulation ✅ (drafted in `PAPER_DRAFT.md`)
 - State: fruit index, attempts, time left, battery, hidden quality, hidden success chance θ,
   weather.
 - Actions: HARVEST, SKIP, CHECK, RECHARGE; with weather also CHECK_WEATHER and WAIT.
@@ -98,7 +98,7 @@ Two possible stories, depending on the π* numbers:
 - Validation: brute-force expectimax on small problems (exact match); predicted vs simulated
   mean 47.87 / 47.84 (no weather), 44.03 / 44.06 (observed weather).
 - Cost: ~2.5 min (no weather, 450 nodes), ~1 h (observed weather, 1008 nodes).
-- **Pseudocode** box still to write.
+- **Pseudocode:** drafted in `PAPER_DRAFT.md` §4.4.
 
 ### 4.5 Hidden weather: plug-in, rollout, POMCP ✅ (`harvest/policies/pomcp.py`)
 - No exact solution (belief over weather couples with θ). Particles from the exact posterior
@@ -109,7 +109,7 @@ Two possible stories, depending on the π* numbers:
   plug-in rollouts, π*_obs leaf values, quality Rao-Blackwellised).
 - Checked against π* with the weather observed, where the optimum is known.
 
-## 5. Experimental setup ✅
+## 5. Experimental setup ✅ (drafted in `PAPER_DRAFT.md`)
 - All policies tested on the same 1000 fields with the same luck (shared seeds); paired
   differences with 95% CI.
 - Default: T=200, about 100 fruits. Settings: no weather / observed weather / hidden weather.
@@ -117,7 +117,7 @@ Two possible stories, depending on the π* numbers:
   all reported runs are from commit `96e5699` with a clean tree.
 - **Table:** config.
 
-## 6. Results
+## 6. Results (drafted in `PAPER_DRAFT.md`, §6.1–6.6)
 ### 6.1 The ladder and the gap split ✅ (headline)
 - **Figure:** `results/figures/ladder.png` (`python -m harvest.experiments.ladder_plot`).
 - No weather: rule 40.13, π* 47.84, oracle 86.83 → gap B 7.71 ± 0.21, gap A 38.99 ± 0.36.
@@ -126,7 +126,7 @@ Two possible stories, depending on the π* numbers:
   (the plug-in is not exact, so these bound the true split).
 
 ### 6.2 Value of information ✅
-- Sensor: π* 47.84 vs π* without CHECK 40.53 → **7.3 points** (threshold rule: 13.5).
+- Sensor: π* 47.84 vs π* without CHECK 40.53 → **7.3 points** (threshold rule: 13.43 ± 0.52).
 - WAIT: π* 44.06 vs π* without WAIT 43.89 → **0.17 ± 0.09**.
 - Free weather information: π*(observed) − plug-in(hidden) = **1.04 ± 0.17** (1000 scenarios). Checking the weather every 10 time units costs more than it gains (−3.33 ± 0.27).
 - Perfect information (gap A): ~39–41.
@@ -153,7 +153,7 @@ Two possible stories, depending on the π* numbers:
   fruit and keeps retrying it; skips hard fruit unchecked unless time is plentiful; re-checks
   after a bad reading when time-rich; recharges only for a good easy fruit at low battery.
 - vs rate rule: 53 vs 74 checks, ~88 vs ~74 fruits visited, 26.1 vs 21.8 good fruit.
-- **Figure:** policy map as a table (to make).
+- **Figure:** `results/figures/policy_map.png` (`policy_map --plot`); text in `PAPER_DRAFT.md`.
 
 ## 7. Discussion ❌
 - Which of the two stories the data supports.
@@ -172,6 +172,6 @@ Two possible stories, depending on the π* numbers:
 ## Before writing, to do
 1. ~~Oracle at T=200~~, ~~wait bug~~, ~~π*~~, ~~POMCP~~, ~~§6.1–6.5 experiments~~ (done).
 2. ~~Commit and re-run from the clean commit~~ (done: all runs from `96e5699`, identical numbers).
-3. Figures: ~~ladder~~, ~~γ curve~~ (`gamma.png`), ~~misspecification bars~~ (`misspec.png`); still to make: policy-map table.
-4. Pseudocode for the π* sweep (§4.4).
-5. Write §3 and §5 (model and setup are final), then §6 from the numbers above.
+3. Figures: ~~ladder~~, ~~γ curve~~ (`gamma.png`), ~~misspecification bars~~ (`misspec.png`); ~~policy-map table~~ (`policy_map.png`).
+4. ~~Pseudocode for the π* sweep (§4.4)~~ (`PAPER_DRAFT.md`).
+5. ~~Draft §3, §5 and §6~~ (`PAPER_DRAFT.md`; §6.6 is the POMCP search-error study); next: §1, §2, §4.1–4.3, §4.5, §7, §8, abstract.

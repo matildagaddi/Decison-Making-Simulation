@@ -192,7 +192,7 @@ python -m harvest.experiments.planners pomcp                      # POMCP / roll
 python -m harvest.experiments.planners gamma                      # discount-factor sweep
 python -m harvest.experiments.planners misspec                    # wrong planner model
 python -m harvest.experiments.ladder_plot                         # results/figures/ladder.png
-python -m harvest.experiments.policy_map                          # print pi*'s decision rule
+python -m harvest.experiments.policy_map [--plot]                 # print pi*'s decision rule (--plot: figure)
 # HARVEST_WORKERS=n sets the number of worker processes (default: cores - 2)
 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest -q tests
 ```
