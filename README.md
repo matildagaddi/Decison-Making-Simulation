@@ -69,7 +69,7 @@ score come from the strategy and not from chance.
 - **Fine-tuning barely matters.** A "pickier" version of the rate-based strategy scores the same
   (40.1). What matters is the overall approach, not the exact cut-off.
 
-#### With weather (preliminary)
+#### With weather
 
 Rain and heat make picking harder, and rain makes damaging plants more likely. We tried two
 versions: one where the robot can see the weather, and one where it has to spend time checking.
@@ -81,8 +81,10 @@ versions: one where the robot can see the weather, and one where it has to spend
 | Rate-based, checks weather every 10 time units | not applicable | 32.7 |
 | Greedy | −35.7 | −35.7 |
 
-\* Because of a bug, this strategy never actually waits. It ends up behaving exactly like the
-"checks weather" strategy.
+\* This strategy never actually waits, so it behaves exactly like the "checks weather" strategy.
+We first thought this was a bug. There was a bug (it misjudged fruit after failures), but even
+after the fix it never waits: no fruit is worth picking in normal weather but not in rain under
+its cut-off. pi\* confirms waiting is worth very little (0.17 points; see below).
 
 - **Bad weather costs about 4 points per session** (40 → 36). Fewer picks succeed, so the robot
   picks about 1–2 fewer good fruits and damages a few more plants.
@@ -100,16 +102,62 @@ Full numbers: `results/baseline_20261110_121831/summary.csv`,
 `results/weather_observed_20261110_124410/summary.csv`,
 `results/weather_hidden_20261110_124550/summary.csv`.
 
-### What's next
+### How good is "good"? The planners (new)
 
-1. Fix the "wait out bad weather" bug and re-run the weather experiments.
-2. Build a **"cheating" robot** that knows everything: which fruits are good and how hard
-   each is to pick. It shows the best score that's even possible.
-3. Build a robot that **plans ahead** using decision-making methods from CS238, like value
-   iteration or tree search.
+We built two reference robots and measured every strategy against them (T = 200, the same
+1000 fields and luck for every robot):
 
-Then we can see how close our strategies get to the best possible score, and whether careful
-planning beats simple rules.
+- **The cheating robot (hindsight oracle)** knows everything in advance: which fruit is good,
+  and which picks will work. Nobody can beat it, and no real robot can match it.
+- **pi\*** makes the best possible decision with only what the robot can actually see. It is
+  exact (checked against a brute-force solver on small problems), and the score it predicts
+  for itself matches the simulation (47.87 predicted, 47.84 simulated).
+
+| | Best simple rule | pi\* | Cheating robot |
+|---|---|---|---|
+| No weather | 40.1 | **47.8** | 86.8 |
+| Weather the robot can see | 36.3 | **44.1** | 84.7 |
+| Hidden weather | 36.3 | **43.0** (plug-in, see below) | 84.7 |
+
+So the gap between the best rule and the cheating robot (about 47 points) splits into:
+
+- **About 8 points from planning** (rule vs. pi\*). Better decisions recover these.
+- **About 39–42 points from not knowing** (pi\* vs. cheating robot). No strategy can recover
+  these. Only better information can, for example a better sensor.
+
+![ladder](results/figures/ladder.png)
+
+What pi\* does differently (`python -m harvest.experiments.policy_map`): it checks every
+easy fruit, keeps retrying an easy fruit that read "good" no matter how many times it fails,
+skips hard fruit without checking unless time is plentiful, and checks again after a bad
+reading when time allows. The rate rule checks *every* fruit first, including hard fruit it
+always ends up skipping (74 checks per session vs. pi\*'s 53), so it gets through about 74
+fruits per session instead of 88, and picks 22 good ones instead of 26.
+
+Other findings:
+
+- **The sensor is worth about 7 points to pi\*** (47.8 with it, 40.5 without).
+- **Waiting out bad weather is worth only 0.17 points** (± 0.09).
+- **Seeing the weather for free is worth about 1.0 point** (± 0.2). With hidden weather, the
+  simplest fix works best: act like pi\* would, assuming the most likely weather. The
+  tree-search methods we tried (POMCP, and a one-step rollout) score lower than this, because
+  checking a fruit is worth only a few hundredths of a point per decision and their noisy
+  estimates can't tell that apart from harvesting right away (POMCP checks 4x less and picks
+  5x more rotten fruit). Checking the weather every 10 time units costs 3.3 points. With the
+  weather visible, where the true optimum is known, POMCP loses 5.7 points to pi\*: a direct
+  measurement of its search error.
+- **Discounting** (planning as if later rewards are worth less): planning with gamma = 0.99
+  costs nothing (−0.02 ± 0.05), 0.95 costs 0.25, and 0.9 costs 3.4 points, because an
+  impatient robot stops checking and picks rotten fruit.
+- **A wrong model hurts pi\* but it still matches or beats the rules.** Believing the sensor is
+  weaker than it is (0.70 instead of 0.85) costs 4.6 points, and believing 80% of fruit is good
+  (instead of 60%) costs 6.6. The rate rule doesn't change at all under the same mistakes,
+  because none of them move a fruit across its cut-off.
+
+Full numbers: `results/ladder_none_*`, `results/ladder_weather_observed_*`,
+`results/ladder_weather_hidden_*`, `results/pomcp_weather_*`, `results/gamma_sweep_*`,
+`results/misspec_*` (each has `summary.csv` and `planner.json`), and
+`results/figures/ladder_gaps.csv`.
 
 **In one sentence:** we're teaching a robot to make good choices when it has limited time
 and battery and can't be sure what it's looking at.
@@ -121,8 +169,10 @@ harvest/
   field.py             generate_field(cfg, seed): fruits, seeded separately from outcomes
   env.py               HarvestEnv dynamics: step(), valid_actions(), per-step info dict
   belief.py            BeliefTracker: Beta success belief + Bayes P(good) (supports misspecification)
-  policies/            heuristic baselines; every policy is built from the env's Config
-  evaluate.py          shared scenarios, paired comparisons, result saving
+  policies/            heuristic baselines, hindsight oracle (baselines.py), hidden-weather
+                       planners: plug-in, rollout, POMCP (pomcp.py)
+  planner.py           exact belief-MDP solver (pi*) and its policy
+  evaluate.py          shared scenarios, paired comparisons, lockstep/parallel runners, saving
   experiments/         one script per study
 tests/                 sanity tests for the dynamics, beliefs and evaluation
 results/<exp>_<stamp>/ config.json, meta.json (git commit, seed), summary/episodes/trajectories CSVs
@@ -135,6 +185,15 @@ python -m harvest.experiments.baseline --episodes 1000 --seed 0
 python -m harvest.experiments.baseline --set weather=true --set allow_wait=true --name weather_observed
 python -m harvest.experiments.baseline --set weather=true --set weather_observed=false --set allow_wait=true --name weather_hidden
 python -m harvest.experiments.plot [results/<run>]   # figures -> <run>/figures (default: latest baseline)
+# planners (T=200, 1000 scenarios; the weather ladder solves pi* for ~1 h, cached afterwards)
+python -m harvest.experiments.planners ladder --setting none      # heuristics, pi*, pi* (no sensor), oracle
+python -m harvest.experiments.planners ladder --setting weather   # observed + hidden weather
+python -m harvest.experiments.planners pomcp                      # POMCP / rollout, 200 scenarios
+python -m harvest.experiments.planners gamma                      # discount-factor sweep
+python -m harvest.experiments.planners misspec                    # wrong planner model
+python -m harvest.experiments.ladder_plot                         # results/figures/ladder.png
+python -m harvest.experiments.policy_map                          # print pi*'s decision rule
+# HARVEST_WORKERS=n sets the number of worker processes (default: cores - 2)
 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest -q tests
 ```
 
@@ -157,6 +216,11 @@ Actions: HARVEST, SKIP, CHECK (noisy quality sensor), RECHARGE. Fruits are visit
 - No idle/stop action unless `allow_wait=True` (default off to keep earlier results reproducible).
 - `prior_beta` differs from `true_beta` by default, so the agent's success belief is not the true posterior. Set them equal for Bayes-optimal benchmarks.
 - Quality, difficulty and success probability are independent; difficulty and battery are observed exactly.
-- Baselines are heuristics; planners (oracle bound, belief-MDP value iteration, MCTS/POMCP) are the next phase.
+- pi\* is exact up to two caps, each checked by raising it until the value stops changing:
+  sensor readings per fruit (4 without weather: within ~0.001 of 5 at ~100 fruits) and, with
+  weather, 2 readings and 6 failures per fruit (within ~0.01). It needs `sens_rho = 0`.
+- With hidden weather there is no exact planner. The plug-in, rollout and POMCP policies
+  ignore the weak weather evidence in earlier fruits' outcomes, and rollout/POMCP value
+  leaving a fruit as if the weather were known afterwards.
 
 `results/legacy_20261110_112751/` holds the output of the original single-file sim (it was run with `recharge_time=6` and per-action discounting; not comparable with current results).

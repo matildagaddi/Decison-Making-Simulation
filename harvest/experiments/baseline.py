@@ -26,7 +26,7 @@ def main():
                     help="override a Config field (value parsed as JSON)")
     ap.add_argument("--name", default="baseline", help="results folder prefix")
     ap.add_argument("--oracle", action="store_true",
-                    help="also run the hindsight oracle (exhaustive search; use a small session_time)")
+                    help="also run the hindsight oracle (vectorised DP, ~5 s per episode at T=200, parallel)")
     args = ap.parse_args()
 
     cfg = Config.load(args.config) if args.config else Config()

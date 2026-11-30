@@ -74,17 +74,30 @@ class BeliefTracker:
         Hidden weather: approximation, every failure and the next attempt use the belief-mean
         multiplier m_bar = sum_w P(w) m_w.
         """
+        c = self.cfg
+        if not c.weather:
+            return self.p_success_if(obs, None)
+        if obs.get("weather") is not None:
+            return self.p_success_if(obs, obs["weather"])
+        pw = self.p_weather(obs) if pw is None else pw
+        return float(sum(pw[w] * self.p_success_if(obs, w, pw) for w in range(3)))
+
+    def p_success_if(self, obs, w, pw=None):
+        """P(next attempt succeeds) if the weather during it were w, with the evidence from
+        past failures interpreted exactly as in p_success (so only the next attempt changes).
+        Used to ask "would this fruit be worth it in normal weather?"."""
         a, b = self.prior_beta[obs["difficulty"]]
         c = self.cfg
         if not c.weather:
             return a / (a + b + obs["attempts"])
         mult = c.weather_success_mult
         if obs.get("weather") is not None:
-            fails = [(mult[w], k) for w, k in enumerate(obs["fail_weather"])]
-            return mult[obs["weather"]] * posterior_mean_theta(a, b, fails)
-        pw = self.p_weather(obs) if pw is None else pw
-        m_bar = float(sum(pw[w] * mult[w] for w in range(3)))
-        return m_bar * posterior_mean_theta(a, b, [(m_bar, obs["attempts"])])
+            fails = [(mult[v], k) for v, k in enumerate(obs["fail_weather"])]
+        else:
+            pw = self.p_weather(obs) if pw is None else pw
+            m_bar = float(sum(pw[v] * mult[v] for v in range(3)))
+            fails = [(m_bar, obs["attempts"])]
+        return mult[w] * posterior_mean_theta(a, b, fails)
 
     def _p_read(self, reading, good):
         p = self.sens_tp if good else self.sens_fp
