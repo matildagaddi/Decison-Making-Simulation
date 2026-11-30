@@ -1,23 +1,24 @@
 {
   "experiment": "oracle_qtr_time",
-  "timestamp": "20261128_185310",
+  "timestamp": "20261129_201525",
   "scenario_seed": 0,
   "n_episodes": 100,
   "argv": [
-    "/Users/matildagaddi/Documents/Stanford/CS238/Decison-Making-Simulation/harvest/experiments/baseline.py",
+    "/home/fortress/cs238/Decison-Making-Simulation/harvest/experiments/baseline.py",
     "--episodes",
     "100",
     "--seed",
     "0",
     "--set",
     "session_time=50",
+    "--oracle",
     "--name",
     "oracle_qtr_time"
   ],
-  "numpy": "2.2.6",
-  "python": "3.12.8",
+  "numpy": "1.26.4",
+  "python": "3.10.12",
   "git": {
-    "commit": "605cb78256cce9733c6718d12c4bb46ac92e2c7d",
+    "commit": "835068a7985a698f98ff06f15cf3cf77b33db560",
     "dirty": true
   }
 }

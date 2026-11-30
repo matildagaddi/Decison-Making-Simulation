@@ -121,7 +121,7 @@ def _git_info():
                                   check=True).stdout.strip()
         except Exception:
             return None
-    return dict(commit=run("rev-parse", "HEAD"), dirty=bool(run("status", "--porcelain")))
+    return dict(commit=run("rev-parse", "HEAD"), dirty=bool(run("status", "--porcelain", "--untracked-files=no")))
 
 
 def save_run(name, cfg, scenarios_seed, summary, rows, traj, out_root="results"):
