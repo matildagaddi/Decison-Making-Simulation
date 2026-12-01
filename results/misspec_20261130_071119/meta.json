@@ -1,0 +1,16 @@
+{
+  "experiment": "misspec",
+  "timestamp": "20261130_071119",
+  "scenario_seed": 0,
+  "n_episodes": 1000,
+  "argv": [
+    "/home/fortress/cs238/Decison-Making-Simulation/harvest/experiments/planners.py",
+    "misspec"
+  ],
+  "numpy": "1.26.4",
+  "python": "3.10.12",
+  "git": {
+    "commit": "96e569957ff02973549c261127678da63a945227",
+    "dirty": false
+  }
+}

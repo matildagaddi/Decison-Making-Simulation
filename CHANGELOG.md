@@ -1,10 +1,59 @@
 # Changelog
 
-What changed on the `rebuild-sim` branch compared to `main`, in plain terms.
+What changed, in plain terms. Newest first.
 
 ---
 
-## Unreleased: weather and a "wait" option (not committed yet)
+## Planners: the best possible robot, and the cheating robot at full size (`buildout-planners`)
+
+### New robots
+
+- **pi\* ("plans perfectly with what it can see")** in `harvest/planner.py`. It works out the
+  best possible decision for every situation the robot could be in, given what it has seen
+  (sensor readings, failed picks, battery, time, weather if visible). It's exact: a slow,
+  independent brute-force check gives the same numbers on small problems
+  (`test_planner_matches_brute_force`), and its predicted average score matches the simulated
+  one (47.87 predicted vs 47.84 simulated at full size).
+- **A much faster "cheating robot" (hindsight oracle).** Same answers as before, but about 25x
+  faster, so it now runs on the full 200-time-unit session. It replays its plan in the real
+  simulation and checks the score matches.
+- **Robots for hidden weather** (`harvest/policies/pomcp.py`):
+  - **plug-in:** act like pi\* would if the most likely weather were true;
+  - **rollout:** try every action on 100 imagined futures (the same futures for each action)
+    and pick the best;
+  - **POMCP:** the tree-search method from class.
+
+### Fixes
+
+- **"Wait out bad weather" bug.** With hidden weather the robot judged "would this fruit be
+  worth it in normal weather?" by pretending every past failure happened in normal weather,
+  which made fruit look worse than it was. Now it uses the same evidence both ways
+  (`BeliefTracker.p_success_if`). The strategy still almost never waits: no fruit is in the
+  band "worth it in normal weather but not in rain", so this was never what held it back.
+- **Battery rounding.** The battery is stored as a decimal, and after many small costs a
+  battery of exactly 10% could be stored as 9.9999999%, which triggered the low-battery
+  penalty. The battery is now rounded to 9 decimal places after every change. This moves the
+  old baseline scores by at most about 0.2 points (greedy −31.3 → −31.1).
+
+### New experiments
+
+`python -m harvest.experiments.planners {ladder,pomcp,gamma,misspec}`: see the README.
+Every run also saves `planner.json` (planner settings, predicted vs simulated score).
+Solved planners are cached in `results/.planner_cache/` (ignored by git).
+
+### Results (all from commit `96e5699`, clean tree)
+
+- `ladder_none_20261130_063718`, `ladder_weather_observed_20261130_084810`,
+  `ladder_weather_hidden_20261130_095738`, `pomcp_weather_hidden_20261130_103120`,
+  `pomcp_weather_observed_20261130_105457`, `gamma_sweep_20261130_065241`,
+  `misspec_20261130_071119`; figures in `results/figures/`.
+- Baselines rerun after the battery-rounding fix: `baseline_20261130_105534`,
+  `weather_observed_20261130_105633`, `weather_hidden_20261130_105821`. The 20261110 runs are
+  kept for history.
+
+---
+
+## Weather and a "wait" option
 
 ### What's new
 

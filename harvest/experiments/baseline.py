@@ -1,7 +1,7 @@
 """Evaluate the heuristic baselines on a shared scenario set.
 
     python -m harvest.experiments.baseline [--episodes 1000] [--seed 0] [--log 5] [--config path.json]
-                                           [--set key=value ...] [--name baseline]
+                                           [--set key=value ...] [--name baseline] [--oracle]
 
 --set overrides Config fields; values are parsed as JSON, e.g.
     --set weather=true --set weather_observed=false --set allow_wait=true
@@ -25,6 +25,8 @@ def main():
     ap.add_argument("--set", action="append", default=[], metavar="KEY=VALUE",
                     help="override a Config field (value parsed as JSON)")
     ap.add_argument("--name", default="baseline", help="results folder prefix")
+    ap.add_argument("--oracle", action="store_true",
+                    help="also run the hindsight oracle (vectorised DP, ~5 s per episode at T=200, parallel)")
     args = ap.parse_args()
 
     cfg = Config.load(args.config) if args.config else Config()
@@ -40,7 +42,7 @@ def main():
                 d[k] = v
         cfg = Config.from_dict(d)
     scenarios = make_scenarios(args.episodes, args.seed)
-    rows, traj = evaluate(baseline_policies(cfg), cfg, scenarios, n_log=args.log)
+    rows, traj = evaluate(baseline_policies(cfg, oracle=args.oracle), cfg, scenarios, n_log=args.log)
     summary = summarize(rows)
     print_summary(summary)
     if not args.no_save:

@@ -1,0 +1,19 @@
+{
+  "pi*": {
+    "settings": {
+      "max_reads": 4
+    },
+    "nodes": 450,
+    "predicted_mean": 47.87362718963623,
+    "simulated_mean": 47.844
+  },
+  "pi* (no sensor)": {
+    "settings": {
+      "max_reads": 4,
+      "use_check": false
+    },
+    "nodes": 30,
+    "predicted_mean": 40.426938873291014,
+    "simulated_mean": 40.531
+  }
+}

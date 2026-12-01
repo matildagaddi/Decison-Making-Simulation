@@ -1,10 +1,12 @@
 from .base import Policy
-from .baselines import GreedyPolicy, RandomPolicy, RatePolicy, ThresholdPolicy
+from .baselines import (FastHindsightOracle, FastOracleFactory, GreedyPolicy, HindsightOraclePolicy,
+                        RandomPolicy, RatePolicy, ThresholdPolicy)
 
 
-def baseline_policies(cfg=None):
+def baseline_policies(cfg=None, oracle=False):
     """name -> factory(cfg). Factories are called once per episode with the env's Config.
-    Weather-aware variants are added when cfg has weather (or WAIT) enabled."""
+    Weather-aware variants are added when cfg has weather (or WAIT) enabled.
+    oracle=True adds the hindsight oracle (vectorised DP, ~5 s per episode at T=200)."""
     pols = {
         "random": lambda cfg: RandomPolicy(cfg),
         "greedy": lambda cfg: GreedyPolicy(cfg),
@@ -22,8 +24,11 @@ def baseline_policies(cfg=None):
             every = None if cfg.weather_observed else 10
             pols["rate (sensor, wait out weather)"] = lambda cfg: RatePolicy(
                 cfg, weather_check_every=every, wait_bad_weather=True)
+    if oracle:
+        pols["hindsight oracle"] = FastOracleFactory()
     return pols
 
 
-__all__ = ["Policy", "RandomPolicy", "GreedyPolicy", "ThresholdPolicy", "RatePolicy",
+__all__ = ["Policy", "RandomPolicy", "GreedyPolicy", "ThresholdPolicy", "RatePolicy", "HindsightOraclePolicy",
+           "FastHindsightOracle", "FastOracleFactory",
            "baseline_policies"]

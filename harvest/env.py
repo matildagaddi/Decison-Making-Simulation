@@ -170,6 +170,11 @@ class HarvestEnv:
                 if action_duration(self.cfg, a, d) <= self.time_left]
 
     # ---------- dynamics ----------
+    def _drain(self, amount):
+        """Battery change, snapped to 1e-9 so that float drift (0.1 stored as
+        0.0999999999999995) cannot decide the low-battery / empty checks."""
+        self.battery = round(self.battery - amount, 9)
+
     def _read_sensor(self, f):
         c = self.cfg
         if self.readings and self._srng.random() < c.sens_rho:
@@ -201,7 +206,7 @@ class HarvestEnv:
 
         if action == Action.HARVEST:
             dur += c.harvest_time[f.difficulty]
-            self.battery -= c.harvest_cost[f.difficulty]
+            self._drain(c.harvest_cost[f.difficulty])
             if self.battery > 0:
                 u_success, u_damage = self._hrng.random(2)
                 if u_success < m_success * f.true_p:
@@ -230,7 +235,7 @@ class HarvestEnv:
 
         elif action == Action.CHECK:
             dur += c.check_time
-            self.battery -= c.sensor_cost
+            self._drain(c.sensor_cost)
             self.stats["checks"] += 1
             if self.battery > 0:
                 reading = self._read_sensor(f)
@@ -239,12 +244,12 @@ class HarvestEnv:
 
         elif action == Action.RECHARGE:
             dur += c.recharge_time
-            self.battery = min(1.0, self.battery + c.recharge_rate)
+            self._drain(-min(c.recharge_rate, 1.0 - self.battery))
             self.stats["recharges"] += 1
 
         elif action == Action.CHECK_WEATHER:
             dur += c.weather_check_time
-            self.battery -= c.weather_check_cost
+            self._drain(c.weather_check_cost)
             self.stats["weather_checks"] += 1
             if self.battery > 0:
                 reading = self._read_weather(w)
@@ -257,7 +262,7 @@ class HarvestEnv:
 
         if leave and self.battery > 0:
             dur += c.move_time
-            self.battery -= c.move_cost
+            self._drain(c.move_cost)
             info["moved"] = True
 
         self.time_left -= dur

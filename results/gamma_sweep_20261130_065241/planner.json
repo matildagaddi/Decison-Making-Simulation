@@ -1,0 +1,37 @@
+{
+  "pi* (gamma=0.9)": {
+    "settings": {
+      "max_reads": 4,
+      "gamma": 0.9
+    },
+    "nodes": 450
+  },
+  "pi* (gamma=0.95)": {
+    "settings": {
+      "max_reads": 4,
+      "gamma": 0.95
+    },
+    "nodes": 450
+  },
+  "pi* (gamma=0.98)": {
+    "settings": {
+      "max_reads": 4,
+      "gamma": 0.98
+    },
+    "nodes": 450
+  },
+  "pi* (gamma=0.99)": {
+    "settings": {
+      "max_reads": 4,
+      "gamma": 0.99
+    },
+    "nodes": 450
+  },
+  "pi* (gamma=1)": {
+    "settings": {
+      "max_reads": 4,
+      "gamma": 1.0
+    },
+    "nodes": 450
+  }
+}
