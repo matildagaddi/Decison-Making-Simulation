@@ -41,11 +41,11 @@ Two possible stories, depending on the π* numbers:
 
 ---
 
-## Abstract ❌
+## Abstract ✅ (drafted in `PAPER_DRAFT.md`)
 - One sentence each: problem, the ladder, methods (exact DP + POMCP), headline gap A / gap B
   numbers, takeaway.
 
-## 1. Introduction ❌
+## 1. Introduction ✅ (drafted in `PAPER_DRAFT.md`)
 - Robots in the field have limited time and battery and can't be sure what they're looking at.
 - In practice people use simple rules. Nobody knows how far those are from optimal.
 - Our question: how good is "good"? Introduce the ladder.
@@ -53,7 +53,7 @@ Two possible stories, depending on the π* numbers:
   (3) the gap split across weather settings, (4) value of information, discount-factor and
   robustness studies.
 
-## 2. Related work ❌
+## 2. Related work ✅ (drafted in `PAPER_DRAFT.md`)
 - Agricultural / harvesting robotics, decision-making under uncertainty.
 - POMDPs with resource limits (time, battery).
 - Online POMDP solvers: QMDP, POMCP.
@@ -155,13 +155,13 @@ Two possible stories, depending on the π* numbers:
 - vs rate rule: 53 vs 74 checks, ~88 vs ~74 fruits visited, 26.1 vs 21.8 good fruit.
 - **Figure:** `results/figures/policy_map.png` (`policy_map --plot`); text in `PAPER_DRAFT.md`.
 
-## 7. Discussion ❌
+## 7. Discussion ✅ (drafted in `PAPER_DRAFT.md`)
 - Which of the two stories the data supports.
 - Limitations: fixed fruit order; exact solve only on small/medium instances; simple weather
   model.
 - Extensions: choosing the fruit order, several robots, learned models.
 
-## 8. Conclusion ❌
+## 8. Conclusion ✅ (drafted in `PAPER_DRAFT.md`)
 - One paragraph.
 
 ## Contributions ❌
@@ -174,4 +174,4 @@ Two possible stories, depending on the π* numbers:
 2. ~~Commit and re-run from the clean commit~~ (done: all runs from `96e5699`, identical numbers).
 3. Figures: ~~ladder~~, ~~γ curve~~ (`gamma.png`), ~~misspecification bars~~ (`misspec.png`); ~~policy-map table~~ (`policy_map.png`).
 4. ~~Pseudocode for the π* sweep (§4.4)~~ (`PAPER_DRAFT.md`).
-5. ~~Draft §3, §5 and §6~~ (`PAPER_DRAFT.md`; §6.6 is the POMCP search-error study); next: §1, §2, §4.1–4.3, §4.5, §7, §8, abstract.
+5. ~~Draft §3, §5 and §6~~ (`PAPER_DRAFT.md`; §6.6 is the POMCP search-error study); ~~§1, §2, §4, §7, §8, references~~ (`PAPER_DRAFT.md`); ~~abstract~~; next: contributions (who did what); check the flagged references and the book chapters.
